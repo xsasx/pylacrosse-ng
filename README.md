@@ -1,3 +1,7 @@
+[![PyLaCrosse NG — IT-FALK](docs/it-falk-banner.svg)](https://it-falk.de)
+
+[![IT-FALK](https://img.shields.io/badge/IT--FALK-Open%20Source-168AC4?style=flat-square)](https://it-falk.de)
+
 # pylacrosse-ng
 
 **Modern Python library for LaCrosse / Technoline wireless sensors via JeeLink.**
