@@ -6,7 +6,7 @@
 
 **Modern Python library for LaCrosse / Technoline wireless sensors via JeeLink.**
 
-> 🚧 **Status: Beta development (0.1.0b1)**
+> 🚧 **Status: Beta development (0.1.0b2)**
 >
 > Parsing, serial transport, automatic reconnection, receiver health, sensor discovery, and guarded battery reassignment are implemented and covered by automated tests. **Physical USB recovery and full migration validation remain pending.** The public API may change during beta development.
 
