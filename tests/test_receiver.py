@@ -194,6 +194,94 @@ class TestReceiverRecovery(unittest.TestCase):
             receiver.stop()
         self.assertEqual(connection.close_calls, 2)
 
+    def test_callback_can_inspect_running_state_during_shutdown(self) -> None:
+        connection = FakeConnection()
+        entered = threading.Event()
+        inspected = threading.Event()
+        observations = []
+
+        def callback(_reading):
+            entered.set()
+            if receiver._stop_event.wait(1):
+                observations.append(receiver.is_running)
+                inspected.set()
+
+        receiver = self.make_receiver(connection, callback)
+        receiver.start()
+        connection.inject(TELEGRAM)
+        stopper = threading.Thread(target=receiver.stop, daemon=True)
+        try:
+            self.assertTrue(entered.wait(2))
+            stopper.start()
+            self.assertTrue(inspected.wait(2), "Callback blocked by shutdown")
+            stopper.join(2)
+            self.assertFalse(stopper.is_alive())
+            self.assertEqual(observations, [True])
+            self.assertFalse(receiver.is_running)
+        finally:
+            if not stopper.is_alive():
+                receiver.stop()
+
+    def test_disabled_recovery_stops_after_read_failure(self) -> None:
+        connection = FakeConnection()
+        receiver = LaCrosseReceiver(connection, lambda _: None, auto_reconnect=False)
+        try:
+            receiver.start()
+            wait_for(lambda: receiver.is_connected)
+            connection.inject(SerialConnectionError("USB removed"))
+            wait_for(lambda: not receiver.is_running)
+            self.assertEqual(connection.open_calls, 1)
+            self.assertEqual(receiver.health.status, "stopped")
+        finally:
+            receiver.stop()
+
+    def test_multiple_disconnects_preserve_single_delivery(self) -> None:
+        connection = FakeConnection()
+        readings = []
+        receiver = self.make_receiver(connection, readings.append)
+        try:
+            receiver.start()
+            wait_for(lambda: receiver.is_connected)
+            for cycle in range(1, 4):
+                connection.inject(TELEGRAM)
+                wait_for(lambda: len(readings) == cycle)
+                connection.inject(SerialConnectionError("USB removed"))
+                wait_for(lambda: connection.open_calls >= cycle + 1)
+                wait_for(lambda: receiver.is_connected)
+            connection.inject(TELEGRAM)
+            wait_for(lambda: len(readings) == 4)
+            self.assertEqual(connection.open_calls, 4)
+            self.assertEqual(receiver.reception_statistics.valid_packets, 4)
+        finally:
+            receiver.stop()
+        self.assertEqual(connection.close_calls, 4)
+
+    def test_backoff_is_bounded_and_resets_after_success(self) -> None:
+        connection = FakeConnection(fail_opens=3)
+        receiver = LaCrosseReceiver(
+            connection, lambda _: None, retry_initial=1, retry_max=3
+        )
+        delays = []
+        original_wait = receiver._stop_event.wait
+
+        def record_wait(delay):
+            delays.append(delay)
+            if len(delays) == 4:
+                receiver._stop_event.set()
+                return True
+            return original_wait(0)
+
+        receiver._stop_event.wait = record_wait
+        try:
+            receiver.start()
+            wait_for(lambda: receiver.is_connected)
+            connection.inject(SerialConnectionError("USB removed"))
+            wait_for(lambda: not receiver.is_running)
+            self.assertEqual(delays, [1, 2, 3, 1])
+            self.assertEqual(connection.open_calls, 4)
+        finally:
+            receiver.stop()
+
     def test_rejects_invalid_retry_configuration(self) -> None:
         connection = FakeConnection()
         with self.assertRaises(ValueError):
