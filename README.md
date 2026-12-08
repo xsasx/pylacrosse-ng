@@ -6,9 +6,9 @@
 
 **Modern Python library for LaCrosse / Technoline wireless sensors via JeeLink.**
 
-> 🚧 **Status: Pre-alpha development (0.1.0.dev0)**
+> 🚧 **Status: Beta development (0.1.0b1)**
 >
-> Parsing, serial transport, automatic reconnection, receiver health, sensor discovery, and guarded battery reassignment are implemented and covered by automated tests. **There is no published release or hardware-validated migration yet.** The public API may change; do not replace a production integration with this package yet.
+> Parsing, serial transport, automatic reconnection, receiver health, sensor discovery, and guarded battery reassignment are implemented and covered by automated tests. **Physical USB recovery and full migration validation remain pending.** The public API may change during beta development.
 
 ## ✨ Features implemented
 
@@ -161,15 +161,15 @@ Use `TemperatureQualityRules` to enable optional plausibility checks (minimum, m
    - ✅ Automatic registry population from receiver packets
    - ✅ Battery-change candidates, fresh-event checks, and revalidation on explicit confirmation
    - ⏳ Verify guided reassignment behavior with physical sensors and the Home Assistant configuration flow
-8. ⏳ Validate the Home Assistant migration and prepare the first release
+8. ⏳ Complete Home Assistant migration validation and prepare a stable release
 
 *Roadmap checkmarks indicate completed implementation or automated tests, not production hardware validation.*
 
 ## 🏠 Home Assistant integration
 
-This project is intended as a future foundation for **[LaCrosse JeeLink for Home Assistant](https://github.com/xsasx/home-assistant-lacrosse-jeelink)**.
+This project provides the foundation for **[LaCrosse JeeLink for Home Assistant](https://github.com/xsasx/home-assistant-lacrosse-jeelink)**.
 
-The Home Assistant integration currently uses the original `pylacrosse` dependency. Migration will happen only after additional compatibility and hardware validation.
+The Home Assistant integration is testing `pylacrosse-ng` in its v0.4.0 beta series. Stable migration remains subject to compatibility and hardware validation.
 
 ## 🙏 Credits & Licensing
 
@@ -193,4 +193,4 @@ Please note that APIs and implementation details may change during early develop
 
 ## 📦 Releases
 
-There is **no published pylacrosse-ng release yet**. For production Home Assistant use, continue using the existing [LaCrosse JeeLink integration](https://github.com/xsasx/home-assistant-lacrosse-jeelink).
+See the [GitHub releases](https://github.com/xsasx/pylacrosse-ng/releases) for available versions. For production Home Assistant use, follow the stable release guidance of the [LaCrosse JeeLink integration](https://github.com/xsasx/home-assistant-lacrosse-jeelink).
