@@ -256,6 +256,32 @@ class TestReceiverRecovery(unittest.TestCase):
             receiver.stop()
         self.assertEqual(connection.close_calls, 4)
 
+    def test_backoff_is_bounded_and_resets_after_success(self) -> None:
+        connection = FakeConnection(fail_opens=3)
+        receiver = LaCrosseReceiver(
+            connection, lambda _: None, retry_initial=1, retry_max=3
+        )
+        delays = []
+        original_wait = receiver._stop_event.wait
+
+        def record_wait(delay):
+            delays.append(delay)
+            if len(delays) == 4:
+                receiver._stop_event.set()
+                return True
+            return original_wait(0)
+
+        receiver._stop_event.wait = record_wait
+        try:
+            receiver.start()
+            wait_for(lambda: receiver.is_connected)
+            connection.inject(SerialConnectionError("USB removed"))
+            wait_for(lambda: not receiver.is_running)
+            self.assertEqual(delays, [1, 2, 3, 1])
+            self.assertEqual(connection.open_calls, 4)
+        finally:
+            receiver.stop()
+
     def test_rejects_invalid_retry_configuration(self) -> None:
         connection = FakeConnection()
         with self.assertRaises(ValueError):
