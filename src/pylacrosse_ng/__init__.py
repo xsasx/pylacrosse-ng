@@ -32,7 +32,7 @@ from .receiver import (
     SensorReception,
 )
 
-__version__ = "0.1.0b1"
+__version__ = "0.1.0b2"
 
 __all__ = [
     "BatteryReassignmentCandidate",
