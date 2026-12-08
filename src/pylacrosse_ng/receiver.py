@@ -76,7 +76,7 @@ class LaCrosseReceiver:
     """Read radio packets and recover from serial connection failures.
 
     The provided transport must use a finite read timeout so stop() can
-    join the worker cleanly. Calls to start() and stop() are serialized.
+    join the worker cleanly. Lifecycle transitions are protected by a lock; shutdown joins outside it.
     """
 
     def __init__(
@@ -253,10 +253,14 @@ class LaCrosseReceiver:
             self._stop_event.set()
             # The serial transport uses a finite read timeout. Only the
             # worker closes the serial connection, after it stops reading.
-            thread.join()
-            self._thread = None
-            self._connected_event.clear()
-            self._set_status("stopped")
+        thread.join()
+        with self._lifecycle_lock:
+            # Another caller may already have stopped or restarted the worker.
+            # Never clear the state of a newer worker.
+            if self._thread is thread:
+                self._thread = None
+                self._connected_event.clear()
+                self._set_status("stopped")
 
     def _run(self) -> None:
         delay = self._retry_initial
